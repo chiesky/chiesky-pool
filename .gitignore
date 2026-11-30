@@ -1,0 +1,30 @@
+# 构建产物 / 打包中间目录
+build/
+build_dbg/
+dist/
+dist_dbg/
+*.spec
+__pycache__/
+*.pyc
+
+# 运行产物（体积大，不入库；需要时用 Releases 发 exe）
+output/
+_test_out/
+*_selftest/
+
+# 内核与外部依赖（Junction 指向别处，不能进仓库）
+kernel/
+*.exe
+*.zip
+
+# 本地临时脚本
+finish_fast*.py
+run_real.py
+probe_server.py
+test_*.py
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
