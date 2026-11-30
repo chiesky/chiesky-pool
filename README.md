@@ -1,4 +1,4 @@
-# 节点池抓取工具（chiesky-pool）
+# chieskypool —— GitHub 开源节点池抓取工具
 
 抓取 GitHub 上公开的开源节点池仓库 → 解析去重 → TCP 测活剔除死链 → 输出订阅，并提供局域网订阅服务。
 Windows 图形界面，**双击 exe 即用**，无需安装 Python。
@@ -19,7 +19,7 @@ Windows 图形界面，**双击 exe 即用**，无需安装 Python。
 
 ## 快速开始
 
-1. 从 [Releases](https://github.com/chiesky/chiesky-pool/releases/latest) 下载 `节点池抓取.exe`
+1. 从 [Releases](https://github.com/chiesky/chiesky-pool/releases/latest) 下载 `chieskypool.exe`
 2. 双击运行（单文件打包，首次启动解压 5~8 秒属正常）
 3. 点「开始抓取」，等右侧绿色计数器跑完
 4. 抓完自动生成订阅并启动局域网服务，界面会显示两条链接
@@ -84,7 +84,7 @@ python pool_grabber.py            # 命令行抓取
 打包 exe：
 
 ```powershell
-pyinstaller --noconfirm --clean --onefile --windowed --name "节点池抓取" gui.py
+pyinstaller --noconfirm --clean --onefile --windowed --name "chieskypool" gui.py
 ```
 
 ## 实现要点
