@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""节点池抓取工具 · 图形界面版
+"""chieskypool · 图形界面版
 
 功能：
   1. 源列表可视化编辑（增删改、导入导出）
@@ -953,7 +953,7 @@ def build_kernel_config(outdir, feed_url, listen_port, concurrent=50, speed=10,
 class App(tk.Tk):
     def __init__(self, auto=False):
         super().__init__()
-        self.title("节点池抓取工具")
+        self.title("chieskypool")
         w, h = 1200, 940
         try:
             import ctypes
@@ -1900,14 +1900,14 @@ def ensure_single_instance():
         _MUTEX = k32.CreateMutexW(None, False, "Local\\NodePoolGrabber_SingleInstance_v2")
         if ctypes.get_last_error() == 183:  # ERROR_ALREADY_EXISTS
             u32 = ctypes.windll.user32
-            hwnd = u32.FindWindowW(None, "节点池抓取工具")
+            hwnd = u32.FindWindowW(None, "chieskypool")
             if hwnd:
                 u32.ShowWindow(hwnd, 9)
                 u32.SetForegroundWindow(hwnd)
             else:
                 messagebox.showinfo(
                     "程序已经在运行",
-                    "「节点池抓取工具」已经开着一个窗口了（可能在任务栏里）。\n\n"
+                    "「chieskypool」已经开着一个窗口了（可能在任务栏里）。\n\n"
                     "请切到那个窗口，不要再开第二个：\n"
                     "两个窗口会抢端口，手机订阅会连到旧的那个上去。")
             return False
