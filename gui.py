@@ -42,6 +42,11 @@ def app_dir():
     return os.path.dirname(os.path.abspath(__file__))
 
 
+def res_dir():
+    """打包后 PyInstaller 解压出的临时资源目录；源码运行时等同 app_dir()"""
+    return getattr(sys, "_MEIPASS", None) or app_dir()
+
+
 def gh_json(url):
     r = core.requests.get(url, headers=GH_JSON, timeout=20, verify=not core.INSECURE)
     r.raise_for_status()
@@ -1152,6 +1157,16 @@ class App(tk.Tk):
     # ---------------- 源列表
     def load_sources(self):
         p = os.path.join(app_dir(), "sources.txt")
+        if not os.path.exists(p):
+            # 首次运行：把打包在 exe 里的默认源清单释放出来
+            dft = os.path.join(res_dir(), "sources.txt")
+            try:
+                if os.path.exists(dft) and os.path.abspath(dft) != os.path.abspath(p):
+                    import shutil
+                    shutil.copyfile(dft, p)
+                    self.log(f"首次运行，已释放内置默认源清单到 {p}")
+            except Exception as e:
+                self.log(f"释放默认源清单失败: {type(e).__name__}: {e}")
         self.sources = []
         if os.path.exists(p):
             with open(p, encoding="utf-8", errors="ignore") as f:
@@ -1810,6 +1825,11 @@ class App(tk.Tk):
 def selftest(verify=False):
     d = app_dir()
     src = os.path.join(d, "sources.txt")
+    if not os.path.exists(src):
+        dft = os.path.join(res_dir(), "sources.txt")
+        if os.path.exists(dft) and os.path.abspath(dft) != os.path.abspath(src):
+            import shutil
+            shutil.copyfile(dft, src)
     logf = open(os.path.join(d, "selftest.log"), "w", encoding="utf-8")
 
     def log(s):
