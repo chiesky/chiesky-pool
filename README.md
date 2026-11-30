@@ -1,68 +1,128 @@
-# GitHub 开源节点池抓取工具
+# 节点池抓取工具（chiesky-pool）
 
-抓取 GitHub 上一批公开的节点池仓库（Clash 订阅 / base64 订阅 / 明文链接列表），
-自动识别格式、解析节点、去重，输出可直接导入客户端的文件。
+抓取 GitHub 上公开的开源节点池仓库 → 解析去重 → TCP 测活剔除死链 → 输出订阅，并提供局域网订阅服务。
+Windows 图形界面，**双击 exe 即用**，无需安装 Python。
 
-## 文件
+**[⬇ 下载最新版本（Releases）](https://github.com/chiesky/chiesky-pool/releases/latest)**
 
-| 文件 | 作用 |
+## 功能
+
+- **订阅源可视化管理**：列表双击即可改地址，支持添加 / 编辑 / 删除 / 导入文件 / 保存清单
+- **同步上游源**：一键拉取 [wanvfx/ProxyNodeHub](https://github.com/wanvfx/ProxyNodeHub) 的仓库清单，验活后并入
+- **检测源可用性**：并发探测每个源，状态列显示「OK ×节点 / 失败原因」
+- **删除失败源**：检测后可一键清理打不开、解析不出节点的死链（删除前弹窗确认）
+- **一键去重**：去掉重复地址行
+- **TCP 测活筛选**：抓取后按 5 秒超时并发探测 `server:port`，连不上的节点直接剔除
+- **实时计数器**：抓取中显示「测速 已测/总数 · 可用 N」
+- **局域网订阅服务**：base64 文本订阅 + ACL4SSR 覆写的 Clash 订阅，手机同网即填即用
+- **内核检测**：可选接入 [subs-check](https://github.com/beck-8/subs-check) 做真实测活 + 测速
+
+## 快速开始
+
+1. 从 [Releases](https://github.com/chiesky/chiesky-pool/releases/latest) 下载 `节点池抓取.exe`
+2. 双击运行（单文件打包，首次启动解压 5~8 秒属正常）
+3. 点「开始抓取」，等右侧绿色计数器跑完
+4. 抓完自动生成订阅并启动局域网服务，界面会显示两条链接
+
+## 界面说明
+
+| 区域 | 说明 |
 |---|---|
-| `sources.txt` | 抓取源清单（一行一个 URL） |
-| `sources_fixed.txt` | 体检后的清单：可用源 + 已修正路径的源（推荐用这个跑） |
-| `pool_grabber.py` | 主程序：抓取 → 解析 → 去重 → 输出 |
-| `fix_sources.py` | 死链体检：404 的源用 GitHub API 找新路径 |
-| `output/clash.yaml` | 可直接导入 Clash Verge / Mihomo / FlClash |
-| `output/sub.txt` | base64 通用订阅，导入 v2rayN / Shadowrocket / NekoBox |
-| `output/nodes.json` | 全量结构化节点（含来源、延迟） |
-| `output/report.txt` | 每个源的抓取明细、失败原因 |
+| 订阅源列表 | 每行一个地址，双击行内可直接编辑，改动自动存到 `sources.txt` |
+| 同步上游源 | 从 ProxyNodeHub 拉最新仓库清单，验证可达后并入（只加不删） |
+| 检测源可用性 / 删除失败源 / 去重 | 源清单体检与清理 |
+| 抓取设置 | 并发（默认 20）、写入 clash.yaml 节点数、是否展开下游订阅、输出目录 |
+| 测速地址 / 最低速度 | 给 subs-check 用的测速目标与速度下限（默认 512 KB/s） |
+| 局域网订阅 | 端口、启停服务、更新覆写模板，并显示两条订阅链接 |
 
-## 用法
+## 输出文件（默认 `output/`）
 
-```bash
-# 常规抓取
-python pool_grabber.py
+| 文件 | 用途 |
+|---|---|
+| `clash.yaml` | 可直接导入 Clash Verge / Mihomo / FlClash |
+| `clash_override.yaml` | 节点池 + ACL4SSR 完整规则，局域网 Clash 订阅用这份 |
+| `sub.txt` | 全量 base64 订阅（上万条，手机端别直接订阅，会卡） |
+| `sub_top.txt` | 限量 base64 订阅（默认 200 条），局域网文本订阅用这份 |
+| `sub_plain.txt` | 限量明文订阅（每行一个节点），`/sub.plain` 接口用 |
+| `nodes.json` | 全量结构化节点（含来源地址、TCP 延迟） |
+| `report.txt` | 每个源的抓取明细与失败原因 |
 
-# 用修正后的源清单
-python pool_grabber.py --sources sources_fixed.txt
+## 局域网订阅
 
-# 加 TCP 连通性测速，只保留能连上的节点
-python pool_grabber.py --test --test-only
+服务默认监听 `0.0.0.0:8899`，端口被占会自动顺延并提示实际端口。可用地址：
 
-# 写入 clash.yaml 的节点数量（默认 200，太多客户端会卡）
-python pool_grabber.py --top 500
+- `http://电脑IP:8899/sub` —— base64 文本订阅，v2rayNG / Shadowrocket / NekoBox
+- `http://电脑IP:8899/sub.plain` —— 明文订阅，客户端解不出 base64 时兜底
+- `http://电脑IP:8899/clash` —— Clash 订阅（含 ACL4SSR 分流规则）
+- `http://电脑IP:8899/plain` 与 `/sub.txt`、`/sub.yaml` 后缀均可
+- `http://电脑IP:8899/` —— 手机浏览器可打开的导航页
+- `http://电脑IP:8899/ping` —— 返回 `pong`，用于快速验证连通性
+
+文本订阅按 v2rayNG 的解析器清单只保留 `vmess / vless / trojan / ss / hysteria2`，
+base64 单行无空白（`Base64.NO_WRAP` 兼容），响应带 `Connection: close` 避免客户端读到流结束前超时。
+
+## 从源码运行
+
+```powershell
+pip install -r requirements.txt   # 若没有该文件：pip install pyyaml requests truststore
+python gui.py                     # 图形界面
+python pool_grabber.py            # 命令行抓取
 ```
 
-双击 `run.bat` 也能跑。首次运行会自动装 `pyyaml / requests / truststore`。
-
-## 参数
+命令行参数：
 
 | 参数 | 说明 |
 |---|---|
 | `--sources` | 源清单路径，默认 `sources.txt` |
 | `--outdir` | 输出目录，默认 `output` |
 | `--threads` | 下载并发，默认 16 |
-| `--test` | TCP 延迟检测，结果按延迟排序 |
+| `--test` | TCP 延迟检测 |
 | `--test-only` | 只保留测速通过的节点 |
 | `--top` | `clash.yaml` 最多写入节点数，默认 200 |
 | `--insecure` | 跳过 TLS 证书校验（本机证书异常时兜底） |
 
+打包 exe：
+
+```powershell
+pyinstaller --noconfirm --clean --onefile --windowed --name "节点池抓取" gui.py
+```
+
 ## 实现要点
 
-1. **格式自适应**：先试 Clash YAML（含 `proxy-providers` 嵌套），失败则试 base64 订阅，
-   再退化成逐行扫描节点 URI。README 这种混排网页也能从中捞链接。
-2. **协议解析**：vmess / vless / trojan / ss / ssr / hysteria / hysteria2 / tuic /
-   http / socks5，含 ws、grpc、http、reality 传输层与 TLS 参数。
-3. **递归展开**：聚合器仓库里常常只放下游订阅地址（如 `gfpcom`），程序会识别
-   `raw.githubusercontent.com`、`github.com/xxx/raw/...`、`jsdelivr` 并统一转成 raw 地址，
-   再抓一层，碰到的节点 URI 一并解析。只展开一层，避免无限递归。
-4. **去重**：按 `协议 + 服务器 + 端口 + 凭证` 指纹，同节点不同名字只留一个；重名节点自动加序号。
-5. **证书**：本机若装了 HTTPS 拦截型代理/安全软件，Python 默认证书库会报
-   `unable to get local issuer certificate`。脚本用 `truststore` 走 Windows 系统证书库解决。
+1. **格式自适应**：先试 Clash YAML（含 `proxy-providers` 嵌套），再试 base64 订阅，最后逐行扫描 URI；
+   README 这类混排页面也能从中捞出链接。
+2. **协议解析**：vmess / vless / trojan / ss / ssr / hysteria / hysteria2 / tuic / http / socks5，
+   含 ws、grpc、http、reality 传输层与 TLS 参数。
+3. **递归展开**：聚合器仓库只放下游地址时，识别 `raw.githubusercontent.com` / `github.com/xxx/raw/...` /
+   `jsdelivr` 并统一转 raw 再抓一层（只展开一层，避免死循环）。
+4. **去重**：按 `协议 + 服务器 + 端口 + 凭证` 指纹，同节点不同名字只留一个；重名自动加序号。
+5. **测活**：同一 `server:port` 只连一次，几万节点里的重复地址不重复握手。
+6. **证书**：本机装了 HTTPS 拦截型安全软件时，用 `truststore` 走 Windows 系统证书库，避免
+   `unable to get local issuer certificate`。
 
 ## 已知限制
 
-- 清单里约 24 个源已彻底失效（仓库删库或文件移除），`fix_sources.py` 会标出来，需要你手动换新源。
-  免费池仓库寿命普遍很短，建议定期跑体检。
-- `--test` 是裸 TCP 连接测试，只能证明端口通。国内直连海外节点大多超时，
-  想测真实可用性要在有代理的环境里跑，或交给客户端自己做 url-test。
-- 免费公开节点的可用率本来就低，抓 6 万个可能只有几百个能用，属正常现象。
+- 免费公开节点可用率本来就低，抓 6 万个筛出几百个能用是正常现象。
+- TCP 连通只证明端口开着，不代表协议可用；要确认可用性与速度请用「内核检测」。
+- 节点池不设上限，几万节点测活可能跑几十分钟到一两小时，中途可点「停止」；
+  嫌慢就把不常用的源删掉。
+- 免费池仓库寿命短，建议每隔几天「同步上游源」+「检测源可用性」+「删除失败源」跑一遍。
+- 单文件打包（PyInstaller）容易被杀软误报，添加信任即可。
+
+## 第三方组件
+
+本项目使用/参考了若干开源项目，详见 **[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)**：
+
+- [beck-8/subs-check](https://github.com/beck-8/subs-check)（GPL-3.0）—— 测活测速内核，运行时按需下载，不随包分发
+- [cmliu/SubsCheck-Win-GUI](https://github.com/cmliu/SubsCheck-Win-GUI)（MIT）—— 界面与功能设计参考
+- [ACL4SSR/ACL4SSR](https://github.com/ACL4SSR/ACL4SSR)（CC-BY-SA-4.0）—— Clash 分流规则模板
+- [mihomo-party-org/override-hub](https://github.com/mihomo-party-org/override-hub) —— 覆写模板分发地址
+
+## 免责声明
+
+本工具只做公开订阅地址的抓取与格式转换，**不提供、不托管任何节点服务**。
+使用产生的任何后果由使用者自行承担，请遵守所在地法律法规与相关平台条款。
+
+## License
+
+[MIT](LICENSE)
