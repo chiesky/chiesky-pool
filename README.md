@@ -61,6 +61,27 @@ Windows 图形界面，**双击 exe 即用**，无需安装 Python。
 文本订阅按 v2rayNG 的解析器清单只保留 `vmess / vless / trojan / ss / hysteria2`，
 base64 单行无空白（`Base64.NO_WRAP` 兼容），响应带 `Connection: close` 避免客户端读到流结束前超时。
 
+### 手机连不上？先看「本地网络权限」
+
+手机和电脑同一 WiFi、电脑上 `http://192.168.x.x:8899/ping` 本机可通，手机浏览器却报
+`net::ERR_LOCAL_NETWORK_PERMISSION_MISSING`，或客户端一直超时，且电脑端日志里一条来自手机的
+连接都没有 —— 这不是网络问题，是 **Android 16 的本地网络保护（Local Network Protection）**。
+
+从 Android 16 起，targetSdk 高的应用必须单独授权才能访问 `192.168.x.x` 这类局域网地址：
+v2rayNG 2.4.3 的 `targetSdk = 37`，默认拿不到该权限；老版本 1.10.x 的 targetSdk 低，不受限制，
+于是表现为「同一个地址 1.x 能更新、2.4.3 不能」。
+
+处理：
+
+1. 手机 设置 → 应用 → v2rayNG → 权限 → 「附近的设备 / 本地网络」改为允许
+2. 浏览器也要开同样的权限，否则用浏览器验证 `/ping` 会一直报同一个错
+3. 改完回 v2rayNG 重新更新订阅；系统里找不到该开关时，用 1.10.x 更新后「分享/导出」配置导回，
+   或把 `output/sub_plain.txt` 内容复制到剪贴板用「从剪贴板导入配置」
+4. Clash Meta、NekoBox 等新版客户端首次连局域网订阅同样会要求该权限，点允许即可
+
+排查顺序建议：先在本机开 `http://电脑IP:8899/sub`（200 即服务端正常），再用手机浏览器开
+`http://电脑IP:8899/ping`（出 `pong` 即链路正常），最后回到客户端看解析。
+
 ## 从源码运行
 
 ```powershell
@@ -107,6 +128,7 @@ pyinstaller --noconfirm --clean --onefile --windowed --name "chieskypool" gui.py
 - 节点池不设上限，几万节点测活可能跑几十分钟到一两小时，中途可点「停止」；
   嫌慢就把不常用的源删掉。
 - 免费池仓库寿命短，建议每隔几天「同步上游源」+「检测源可用性」+「删除失败源」跑一遍。
+- 安卓 16 上的客户端（v2rayNG 2.x 等）需要手动授予「本地网络」权限才能连局域网订阅，见上一节。
 - 单文件打包（PyInstaller）容易被杀软误报，添加信任即可。
 
 ## 第三方组件
